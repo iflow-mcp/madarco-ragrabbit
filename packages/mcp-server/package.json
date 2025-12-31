@@ -1,5 +1,5 @@
 {
-  "name": "@ragrabbit/mcp",
+  "name": "@iflow-mcp/madarco_ragrabbit",
   "version": "0.1.0",
   "description": "A MCP server to access any documentation indexed with RagRabbit",
   "keywords": [],

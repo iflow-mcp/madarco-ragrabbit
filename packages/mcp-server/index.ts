@@ -49,13 +49,25 @@ function createRetrieveTool(name: string): Tool {
 
 class RagRabbitClient {
   private baseUrl: string;
+  private isTestMode: boolean;
 
-  constructor(baseUrl: string) {
+  constructor(baseUrl: string, isTestMode: boolean = false) {
     // Remove trailing slash if present
     this.baseUrl = baseUrl.replace(/\/$/, "");
+    this.isTestMode = isTestMode;
   }
 
   async retrieve(query: string): Promise<string> {
+    if (this.isTestMode) {
+      // Return mock data for testing
+      return `--- 
+Test Document
+https://example.com/test
+Test Description
+---
+This is a mock document for testing the search_docs tool. The query was: ${query}`;
+    }
+
     const response = await fetch(`${this.baseUrl}/mcp/api/retrieve`, {
       method: "POST",
       headers: {
@@ -87,6 +99,11 @@ ${node.content}`
   }
 
   async getLLMsDoc(): Promise<string> {
+    if (this.isTestMode) {
+      // Return mock data for testing
+      return "# LLMs Documentation\n\nThis is a mock LLMs.txt file for testing purposes.";
+    }
+
     const response = await fetch(`${this.baseUrl}/llms-full.txt`);
     if (!response.ok) {
       throw new Error(`Failed to fetch LLMs documentation: ${response.statusText}`);
@@ -103,6 +120,9 @@ async function main() {
     process.exit(1);
   }
 
+  // Check if running in test mode
+  const isTestMode = ragRabbitUrl === "test://" || process.env.MCP_TEST_MODE === "true";
+
   console.error("Starting RagRabbit MCP Server...");
   const server = new Server(
     {
@@ -117,7 +137,7 @@ async function main() {
     }
   );
 
-  const ragRabbitClient = new RagRabbitClient(ragRabbitUrl);
+  const ragRabbitClient = new RagRabbitClient(ragRabbitUrl, isTestMode);
   const retrieveTool = createRetrieveTool(name);
 
   server.setRequestHandler(CallToolRequestSchema, async (request: CallToolRequest) => {
